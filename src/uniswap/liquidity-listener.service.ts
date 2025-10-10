@@ -70,9 +70,8 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
         const pairAddress = calculatePairAddress(tokenA, tokenB, factory, initCodeHash);
 
         // Sort tokens to match Uniswap's token0/token1 ordering
-        const [token0, token1] = tokenA.toLowerCase() < tokenB.toLowerCase()
-          ? [tokenA, tokenB]
-          : [tokenB, tokenA];
+        const [token0, token1] =
+          tokenA.toLowerCase() < tokenB.toLowerCase() ? [tokenA, tokenB] : [tokenB, tokenA];
 
         pairs.push({ token0, token1, pairAddress });
       }
@@ -134,10 +133,12 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
           this.logger.warn(`Failed to fetch reserves for ${pairAddress}: ${error.message}`);
           return null;
         }
-      })
+      }),
     );
 
-    const successfulPairs = results.filter(r => r.status === 'fulfilled' && r.value !== null).length;
+    const successfulPairs = results.filter(
+      (r) => r.status === 'fulfilled' && r.value !== null,
+    ).length;
     this.logger.log(`Successfully cached ${successfulPairs} pairs with liquidity`);
   }
 
@@ -146,7 +147,9 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
     const maxAttempts = this.configService.get<number>('websocket.maxReconnectAttempts');
 
     if (this.reconnectAttempts >= maxAttempts) {
-      this.logger.error(`Max reconnection attempts (${maxAttempts}) reached. Stopping reconnection.`);
+      this.logger.error(
+        `Max reconnection attempts (${maxAttempts}) reached. Stopping reconnection.`,
+      );
       return;
     }
 
@@ -192,7 +195,9 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
     const delay = this.configService.get<number>('websocket.reconnectDelay');
 
     this.reconnectAttempts++;
-    this.logger.log(`Attempting to reconnect liquidity WebSocket in ${delay}ms (attempt ${this.reconnectAttempts})...`);
+    this.logger.log(
+      `Attempting to reconnect liquidity WebSocket in ${delay}ms (attempt ${this.reconnectAttempts})...`,
+    );
 
     this.reconnectTimeout = setTimeout(() => {
       this.connectWebSocket();
@@ -298,7 +303,7 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
       cached.lastUpdate = Date.now();
 
       this.logger.debug(
-        `Updated reserves for ${pairAddress}: ${reserve0.toString()} / ${reserve1.toString()}`
+        `Updated reserves for ${pairAddress}: ${reserve0.toString()} / ${reserve1.toString()}`,
       );
     }
   }
@@ -323,9 +328,8 @@ export class LiquidityListenerService implements OnModuleInit, OnModuleDestroy {
     const pairAddress = calculatePairAddress(tokenA, tokenB, factory, initCodeHash);
 
     // Sort tokens to match Uniswap's token0/token1 ordering
-    const [token0, token1] = tokenA.toLowerCase() < tokenB.toLowerCase()
-      ? [tokenA, tokenB]
-      : [tokenB, tokenA];
+    const [token0, token1] =
+      tokenA.toLowerCase() < tokenB.toLowerCase() ? [tokenA, tokenB] : [tokenB, tokenA];
 
     // Check if it's a cached common base pair
     const existing = this.reservesCache.get(pairAddress.toLowerCase());

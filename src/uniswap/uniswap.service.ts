@@ -1,11 +1,18 @@
-import { Injectable, Logger, OnModuleInit, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { calculatePairAddress, calculateAmountOut, calculatePriceImpact } from './utils/uniswap-math';
+import {
+  calculatePairAddress,
+  calculateAmountOut,
+  calculatePriceImpact,
+} from './utils/uniswap-math';
 import { TokenGraph, findBestRouteWithDijkstra } from './utils/route-finder';
 import { LiquidityListenerService } from './liquidity-listener.service';
-
-const PAIR_CREATED_EVENT_TOPIC = '0x0d3648bd0f6ba80134a33ba9275ac585d9d315f0ad8355cddefde31afa28d0e9';
-const UNISWAP_V2_FACTORY_DEPLOYMENT_BLOCK = '0xa9e47c'; // Block 10,000,000 (approx)
 
 interface PairReserves {
   reserve0: bigint;
@@ -45,9 +52,6 @@ export class UniswapService implements OnModuleInit {
   }
 
   private async initializeTokenGraph() {
-    const httpUrl = this.configService.get<string>('quicknode.httpUrl');
-    const factory = this.configService.get<string>('uniswapV2.factory');
-
     try {
       // Note: We skip initializing the full graph due to RPC limits
       // The graph will be built on-demand when findBestRoute is called
@@ -171,13 +175,13 @@ export class UniswapService implements OnModuleInit {
     const reserves = await this.getReserves(pairAddress, fromToken, toToken);
 
     // Determine token order
-    const [token0] = fromToken.toLowerCase() < toToken.toLowerCase()
-      ? [fromToken, toToken]
-      : [toToken, fromToken];
+    const [token0] =
+      fromToken.toLowerCase() < toToken.toLowerCase() ? [fromToken, toToken] : [toToken, fromToken];
 
-    const [reserveIn, reserveOut] = fromToken.toLowerCase() === token0.toLowerCase()
-      ? [reserves.reserve0, reserves.reserve1]
-      : [reserves.reserve1, reserves.reserve0];
+    const [reserveIn, reserveOut] =
+      fromToken.toLowerCase() === token0.toLowerCase()
+        ? [reserves.reserve0, reserves.reserve1]
+        : [reserves.reserve1, reserves.reserve0];
 
     // Calculate output
     const amountOut = calculateAmountOut(amountIn, reserveIn, reserveOut);
@@ -252,7 +256,9 @@ export class UniswapService implements OnModuleInit {
             });
             // Add to the graph so Dijkstra can find it
             focusedGraph.addPair(token0, token1, pairAddress);
-            this.logger.debug(`Fetched pair ${token0.slice(0, 6)}.../${token1.slice(0, 6)}... with reserves`);
+            this.logger.debug(
+              `Fetched pair ${token0.slice(0, 6)}.../${token1.slice(0, 6)}... with reserves`,
+            );
           }
         }
       }
@@ -276,13 +282,15 @@ export class UniswapService implements OnModuleInit {
     // Calculate final price impact
     const firstPair = pairReservesMap.get(route.pairs[0].toLowerCase());
     if (firstPair) {
-      const [token0] = route.path[0].toLowerCase() < route.path[1].toLowerCase()
-        ? [route.path[0], route.path[1]]
-        : [route.path[1], route.path[0]];
+      const [token0] =
+        route.path[0].toLowerCase() < route.path[1].toLowerCase()
+          ? [route.path[0], route.path[1]]
+          : [route.path[1], route.path[0]];
 
-      const [reserveIn, reserveOut] = route.path[0].toLowerCase() === token0.toLowerCase()
-        ? [firstPair.reserve0, firstPair.reserve1]
-        : [firstPair.reserve1, firstPair.reserve0];
+      const [reserveIn, reserveOut] =
+        route.path[0].toLowerCase() === token0.toLowerCase()
+          ? [firstPair.reserve0, firstPair.reserve1]
+          : [firstPair.reserve1, firstPair.reserve0];
 
       route.priceImpact = calculatePriceImpact(amountIn, reserveIn, route.amountOut, reserveOut);
     }
@@ -298,7 +306,11 @@ export class UniswapService implements OnModuleInit {
     };
   }
 
-  private async getReserves(pairAddress: string, token0Addr: string, token1Addr: string): Promise<PairReserves> {
+  private async getReserves(
+    pairAddress: string,
+    token0Addr: string,
+    token1Addr: string,
+  ): Promise<PairReserves> {
     // Check cache first
     const cacheKey = pairAddress.toLowerCase();
     const cached = this.pairCache.get(cacheKey);

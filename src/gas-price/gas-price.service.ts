@@ -7,9 +7,7 @@ import { GasPriceListenerService } from './gas-price-listener.service';
  */
 @Injectable()
 export class GasPriceService {
-  constructor(
-    private readonly listenerService: GasPriceListenerService,
-  ) {}
+  constructor(private readonly listenerService: GasPriceListenerService) {}
 
   /**
    * Retrieves the current gas price from in-memory cache
@@ -40,9 +38,7 @@ export class GasPriceService {
     const cached = this.listenerService.getFromCache('gasPrice');
 
     if (!cached) {
-      throw new ServiceUnavailableException(
-        'Gas price not available yet. Cache is warming up.',
-      );
+      throw new ServiceUnavailableException('Gas price not available yet. Cache is warming up.');
     }
 
     return {

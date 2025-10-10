@@ -40,7 +40,10 @@ export class UniswapController {
         toToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
         amountIn: '1000000000000000000',
         amountOut: '1850123456',
-        path: ['0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'],
+        path: [
+          '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        ],
         pairs: ['0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc'],
         reserves: {
           reserve0: '50000000000000000000000',
@@ -58,10 +61,7 @@ export class UniswapController {
     status: 404,
     description: 'Pair does not exist',
   })
-  async getSwapReturn(
-    @Param() params: SwapParamsDto,
-    @Query() query: SwapQueryDto,
-  ) {
+  async getSwapReturn(@Param() params: SwapParamsDto, @Query() query: SwapQueryDto) {
     return this.uniswapService.getSwapOutput(
       params.fromTokenAddress,
       params.toTokenAddress,

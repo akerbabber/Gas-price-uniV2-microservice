@@ -32,7 +32,9 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
     try {
       const initialData = await this.fetchGasPriceHttp();
       this.cache.set('gasPrice', initialData);
-      this.logger.log(`Cache warmed: ${initialData.gwei.toFixed(9)} gwei (block ${initialData.blockNumber})`);
+      this.logger.log(
+        `Cache warmed: ${initialData.gwei.toFixed(9)} gwei (block ${initialData.blockNumber})`,
+      );
     } catch (error) {
       this.logger.error('Failed to warm cache:', error);
       // Continue anyway - WebSocket will populate cache once connected
@@ -53,7 +55,9 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
     const maxAttempts = this.configService.get<number>('websocket.maxReconnectAttempts');
 
     if (this.reconnectAttempts >= maxAttempts) {
-      this.logger.error(`Max reconnection attempts (${maxAttempts}) reached. Stopping reconnection.`);
+      this.logger.error(
+        `Max reconnection attempts (${maxAttempts}) reached. Stopping reconnection.`,
+      );
       return;
     }
 
@@ -137,7 +141,9 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
       blockNumber,
     });
 
-    this.logger.debug(`Cache updated from block header: ${gwei.toFixed(9)} gwei (block ${blockNumber})`);
+    this.logger.debug(
+      `Cache updated from block header: ${gwei.toFixed(9)} gwei (block ${blockNumber})`,
+    );
   }
 
   private reconnect() {

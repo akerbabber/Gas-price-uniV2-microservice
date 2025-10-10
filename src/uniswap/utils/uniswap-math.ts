@@ -15,21 +15,14 @@ export function calculatePairAddress(
   initCodeHash: string,
 ): string {
   // Sort tokens to match Uniswap's token0/token1 ordering
-  const [token0, token1] = tokenA.toLowerCase() < tokenB.toLowerCase()
-    ? [tokenA, tokenB]
-    : [tokenB, tokenA];
+  const [token0, token1] =
+    tokenA.toLowerCase() < tokenB.toLowerCase() ? [tokenA, tokenB] : [tokenB, tokenA];
 
   // Calculate salt for CREATE2
-  const salt = keccak256(
-    solidityPacked(['address', 'address'], [token0, token1])
-  );
+  const salt = keccak256(solidityPacked(['address', 'address'], [token0, token1]));
 
   // Calculate CREATE2 address
-  const pairAddress = getCreate2Address(
-    factory,
-    salt,
-    initCodeHash,
-  );
+  const pairAddress = getCreate2Address(factory, salt, initCodeHash);
 
   return pairAddress;
 }
@@ -64,7 +57,7 @@ export function calculateAmountOut(
   const numerator = amountInWithFee * reserveOut;
 
   // Calculate denominator
-  const denominator = (reserveIn * 1000n) + amountInWithFee;
+  const denominator = reserveIn * 1000n + amountInWithFee;
 
   // Return output amount
   return numerator / denominator;

@@ -123,12 +123,15 @@ export function findBestRouteWithDijkstra(
   const bestAmountToToken = new Map<string, bigint>();
 
   // Initialize with starting token
-  pq.enqueue({
-    token: tokenIn,
-    path: [tokenIn],
-    pairs: [],
-    amountOut: amountIn,
-  }, amountIn);
+  pq.enqueue(
+    {
+      token: tokenIn,
+      path: [tokenIn],
+      pairs: [],
+      amountOut: amountIn,
+    },
+    amountIn,
+  );
 
   bestAmountToToken.set(tokenIn, amountIn);
 
@@ -175,9 +178,10 @@ export function findBestRouteWithDijkstra(
       const currentTokenLower = current.token.toLowerCase();
       const token0Lower = pairInfo.token0.toLowerCase();
 
-      const [reserveIn, reserveOut] = currentTokenLower === token0Lower
-        ? [pairInfo.reserve0, pairInfo.reserve1]
-        : [pairInfo.reserve1, pairInfo.reserve0];
+      const [reserveIn, reserveOut] =
+        currentTokenLower === token0Lower
+          ? [pairInfo.reserve0, pairInfo.reserve1]
+          : [pairInfo.reserve1, pairInfo.reserve0];
 
       // Calculate output for this hop
       let nextAmountOut: bigint;
@@ -192,12 +196,15 @@ export function findBestRouteWithDijkstra(
       if (!previousBest || nextAmountOut > previousBest) {
         bestAmountToToken.set(nextToken, nextAmountOut);
 
-        pq.enqueue({
-          token: nextToken,
-          path: [...current.path, nextToken],
-          pairs: [...current.pairs, pairAddress],
-          amountOut: nextAmountOut,
-        }, nextAmountOut);
+        pq.enqueue(
+          {
+            token: nextToken,
+            path: [...current.path, nextToken],
+            pairs: [...current.pairs, pairAddress],
+            amountOut: nextAmountOut,
+          },
+          nextAmountOut,
+        );
       }
     }
   }
@@ -220,7 +227,6 @@ export function calculateRouteOutput(
   for (let i = 0; i < route.pairs.length; i++) {
     const pairAddress = route.pairs[i];
     const tokenIn = route.path[i];
-    const tokenOut = route.path[i + 1];
 
     const pairInfo = pairReserves.get(pairAddress.toLowerCase());
     if (!pairInfo) {
@@ -230,9 +236,10 @@ export function calculateRouteOutput(
     const tokenInLower = tokenIn.toLowerCase();
     const token0Lower = pairInfo.token0.toLowerCase();
 
-    const [reserveIn, reserveOut] = tokenInLower === token0Lower
-      ? [pairInfo.reserve0, pairInfo.reserve1]
-      : [pairInfo.reserve1, pairInfo.reserve0];
+    const [reserveIn, reserveOut] =
+      tokenInLower === token0Lower
+        ? [pairInfo.reserve0, pairInfo.reserve1]
+        : [pairInfo.reserve1, pairInfo.reserve0];
 
     currentAmount = calculateAmountOutFn(currentAmount, reserveIn, reserveOut);
   }

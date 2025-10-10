@@ -211,13 +211,23 @@ describe('UniswapMath', () => {
       const smallReserveIn = 10000000000000000000n; // 10 tokens
       const smallReserveOut = 10000000000000000000n;
       const smallAmountOut = calculateAmountOut(amountIn, smallReserveIn, smallReserveOut);
-      const smallImpact = calculatePriceImpact(amountIn, smallReserveIn, smallAmountOut, smallReserveOut);
+      const smallImpact = calculatePriceImpact(
+        amountIn,
+        smallReserveIn,
+        smallAmountOut,
+        smallReserveOut,
+      );
 
       // Large pool
       const largeReserveIn = 100000000000000000000n; // 100 tokens
       const largeReserveOut = 100000000000000000000n;
       const largeAmountOut = calculateAmountOut(amountIn, largeReserveIn, largeReserveOut);
-      const largeImpact = calculatePriceImpact(amountIn, largeReserveIn, largeAmountOut, largeReserveOut);
+      const largeImpact = calculatePriceImpact(
+        amountIn,
+        largeReserveIn,
+        largeAmountOut,
+        largeReserveOut,
+      );
 
       expect(parseFloat(smallImpact)).toBeGreaterThan(parseFloat(largeImpact));
     });
