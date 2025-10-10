@@ -28,12 +28,12 @@ export class SwapParamsDto {
 export class SwapQueryDto {
   @ApiProperty({
     description: 'Whether to find the best route using Dijkstra (may be slower)',
-    example: false,
+    example: true,
     required: false,
-    default: false,
+    default: true,
   })
   @IsOptional()
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true)
-  findBestRoute?: boolean = false;
+  findBestRoute?: boolean = true;
 }
