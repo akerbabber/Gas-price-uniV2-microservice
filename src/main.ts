@@ -35,6 +35,8 @@ async function bootstrap() {
     .addTag('Gas Price', 'Ethereum gas price endpoints')
     .addTag('Uniswap V2', 'UniswapV2 swap calculation endpoints')
     .addTag('Health', 'Service health check endpoints')
+    .addServer('https://getamountout-gasprice-zuu7g.ondigitalocean.app/gas-price-univ2-microservice2', 'Production')
+    .addServer('http://localhost:3000', 'Local Development')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
