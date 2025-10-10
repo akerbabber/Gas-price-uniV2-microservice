@@ -1,12 +1,15 @@
 # Gas Price & UniswapV2 Microservice
 
+[![CI](https://github.com/akerbabber/Gas-price-uniV2-microservice/actions/workflows/ci.yml/badge.svg)](https://github.com/akerbabber/Gas-price-uniV2-microservice/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/akerbabber/Gas-price-uniV2-microservice/actions/workflows/codeql.yml/badge.svg)](https://github.com/akerbabber/Gas-price-uniV2-microservice/actions/workflows/codeql.yml)
+
 A high-performance NestJS microservice for fetching Ethereum gas prices and calculating UniswapV2 swap outputs.
 
 ## Features
 
 - **Real-time Gas Prices**: WebSocket-based event-driven gas price updates (<5ms response time)
 - **UniswapV2 Calculations**: Calculate swap outputs without on-chain calls
-- **Smart Routing**: Optional Dijkstra-based route finding for best swap rates
+- **Smart Routing**: Dijkstra-based route finding for best swap rates (enabled by default)
 - **High Performance**: In-memory caching with automatic updates on new blocks
 - **Production Ready**: Docker support, health checks, and comprehensive API documentation
 
