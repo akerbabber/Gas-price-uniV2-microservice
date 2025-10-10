@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  gas-price-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gas-price-uniV2-microservice
+    ports:
+      - "3000:3000"
+    environment:
+      - QUICKNODE_WSS_URL=${QUICKNODE_WSS_URL}
+      - QUICKNODE_HTTP_URL=${QUICKNODE_HTTP_URL}
+      - ETHEREUM_NETWORK=mainnet
+      - UNISWAP_V2_FACTORY=0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f
+      - UNISWAP_V2_INIT_CODE_HASH=0x96e8ac4277198ff8b6f785478aa9a39f403cb768dd02cbee326c3e7da348845f
+      - PORT=3000
+      - NODE_ENV=production
+      - ENABLE_CORS=true
+      - WS_RECONNECT_DELAY=5000
+      - WS_MAX_RECONNECT_ATTEMPTS=10
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

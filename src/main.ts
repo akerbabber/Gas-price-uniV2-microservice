@@ -1,0 +1,53 @@
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  // Enable CORS
+  const enableCors = process.env.ENABLE_CORS === 'true';
+  if (enableCors) {
+    app.enableCors();
+  }
+
+  // Global validation pipe
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
+
+  // Global exception filter
+  app.useGlobalFilters(new AllExceptionsFilter());
+
+  // Swagger documentation
+  const config = new DocumentBuilder()
+    .setTitle('Gas Price & UniswapV2 Microservice')
+    .setDescription(
+      'Microservice for fetching Ethereum gas prices and calculating UniswapV2 swap outputs',
+    )
+    .setVersion('1.0')
+    .addTag('Gas Price', 'Ethereum gas price endpoints')
+    .addTag('Uniswap V2', 'UniswapV2 swap calculation endpoints')
+    .addTag('Health', 'Service health check endpoints')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+
+  const port = process.env.PORT || 3000;
+  await app.listen(port);
+
+  console.log(`
+    🚀 Application is running on: http://localhost:${port}
+    📚 API Documentation: http://localhost:${port}/api
+    ❤️  Health Check: http://localhost:${port}/health
+  `);
+}
+
+bootstrap();
