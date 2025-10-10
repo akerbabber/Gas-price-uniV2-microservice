@@ -75,7 +75,7 @@ jobs:
     name: Docker Build
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKER_USERNAME != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
     - name: Checkout code
@@ -83,15 +83,24 @@ jobs:
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
+      if: env.DOCKER_USERNAME != ''
+      env:
+        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
 
     - name: Login to Docker Hub
       uses: docker/login-action@v3
+      if: env.DOCKER_USERNAME != ''
+      env:
+        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       with:
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
     - name: Extract metadata
       id: meta
+      if: env.DOCKER_USERNAME != ''
+      env:
+        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       uses: docker/metadata-action@v5
       with:
         images: |
@@ -103,6 +112,9 @@ jobs:
 
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
+      if: env.DOCKER_USERNAME != ''
+      env:
+        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       with:
         context: .
         push: true
