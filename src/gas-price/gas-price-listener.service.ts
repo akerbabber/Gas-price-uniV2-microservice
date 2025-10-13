@@ -4,7 +4,11 @@ import * as WS from 'ws';
 
 interface GasPriceCache {
   baseFeePerGas: string;
-  gwei: number;
+  maxPriorityFeePerGas: string;
+  maxFeePerGas: string;
+  baseFeeGwei: number;
+  maxPriorityFeeGwei: number;
+  maxFeeGwei: number;
   timestamp: number;
   blockNumber: number;
 }
@@ -18,6 +22,7 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
   private reconnectAttempts = 0;
   private isConnected = false;
   private reconnectTimeout: NodeJS.Timeout;
+  private lastPriorityFee = '0x0'; // Cache the last known priority fee
 
   constructor(private configService: ConfigService) {}
 
@@ -32,8 +37,9 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
     try {
       const initialData = await this.fetchGasPriceHttp();
       this.cache.set('gasPrice', initialData);
+      this.lastPriorityFee = initialData.maxPriorityFeePerGas; // Initialize last known priority fee
       this.logger.log(
-        `Cache warmed: ${initialData.gwei.toFixed(9)} gwei (block ${initialData.blockNumber})`,
+        `Cache warmed: Base ${initialData.baseFeeGwei.toFixed(9)} gwei, Priority ${initialData.maxPriorityFeeGwei.toFixed(9)} gwei (block ${initialData.blockNumber})`,
       );
     } catch (error) {
       this.logger.error('Failed to warm cache:', error);
@@ -130,20 +136,80 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Extract gas price directly from the block header - no additional RPC call needed!
+    // Immediately update cache with new base fee and last known priority fee
     const baseFeePerGasBigInt = BigInt(baseFeePerGas);
-    const gwei = Number(baseFeePerGasBigInt) / 1e9;
+    const maxPriorityFeePerGasBigInt = BigInt(this.lastPriorityFee);
+    const maxFeePerGasBigInt = baseFeePerGasBigInt + maxPriorityFeePerGasBigInt;
+
+    const baseFeeGwei = Number(baseFeePerGasBigInt) / 1e9;
+    const maxPriorityFeeGwei = Number(maxPriorityFeePerGasBigInt) / 1e9;
+    const maxFeeGwei = Number(maxFeePerGasBigInt) / 1e9;
 
     this.cache.set('gasPrice', {
       baseFeePerGas,
-      gwei,
+      maxPriorityFeePerGas: this.lastPriorityFee,
+      maxFeePerGas: `0x${maxFeePerGasBigInt.toString(16)}`,
+      baseFeeGwei,
+      maxPriorityFeeGwei,
+      maxFeeGwei,
       timestamp: Date.now(),
       blockNumber,
     });
 
     this.logger.debug(
-      `Cache updated from block header: ${gwei.toFixed(9)} gwei (block ${blockNumber})`,
+      `Cache updated - Base: ${baseFeeGwei.toFixed(9)} gwei, Priority: ${maxPriorityFeeGwei.toFixed(9)} gwei (block ${blockNumber})`,
     );
+
+    // Async: fetch updated priority fee in the background
+    this.fetchAndUpdatePriorityFee(blockNumber, baseFeePerGas);
+  }
+
+  private async fetchAndUpdatePriorityFee(blockNumber: number, baseFeePerGas: string) {
+    const httpUrl = this.configService.get<string>('quicknode.httpUrl');
+
+    try {
+      const response = await fetch(httpUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'eth_maxPriorityFeePerGas',
+          params: [],
+        }),
+      });
+
+      const data = await response.json();
+      const maxPriorityFeePerGas = data.result;
+
+      // Update last known priority fee
+      this.lastPriorityFee = maxPriorityFeePerGas;
+
+      // Update cache with new priority fee if we're still on the same block
+      const currentCache = this.cache.get('gasPrice');
+      if (currentCache && currentCache.blockNumber === blockNumber) {
+        const baseFeePerGasBigInt = BigInt(baseFeePerGas);
+        const maxPriorityFeePerGasBigInt = BigInt(maxPriorityFeePerGas);
+        const maxFeePerGasBigInt = baseFeePerGasBigInt + maxPriorityFeePerGasBigInt;
+
+        const maxPriorityFeeGwei = Number(maxPriorityFeePerGasBigInt) / 1e9;
+        const maxFeeGwei = Number(maxFeePerGasBigInt) / 1e9;
+
+        this.cache.set('gasPrice', {
+          ...currentCache,
+          maxPriorityFeePerGas,
+          maxFeePerGas: `0x${maxFeePerGasBigInt.toString(16)}`,
+          maxPriorityFeeGwei,
+          maxFeeGwei,
+        });
+
+        this.logger.debug(
+          `Priority fee updated: ${maxPriorityFeeGwei.toFixed(9)} gwei (block ${blockNumber})`,
+        );
+      }
+    } catch (error) {
+      this.logger.error('Error fetching priority fee:', error);
+    }
   }
 
   private reconnect() {
@@ -174,29 +240,49 @@ export class GasPriceListenerService implements OnModuleInit, OnModuleDestroy {
     const httpUrl = this.configService.get<string>('quicknode.httpUrl');
 
     try {
-      // Fetch latest block with baseFeePerGas using raw JSON-RPC
+      // Batch RPC call to fetch both block and priority fee
       const response = await fetch(httpUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'eth_getBlockByNumber',
-          params: ['latest', false],
-        }),
+        body: JSON.stringify([
+          {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'eth_getBlockByNumber',
+            params: ['latest', false],
+          },
+          {
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'eth_maxPriorityFeePerGas',
+            params: [],
+          },
+        ]),
       });
 
       const data = await response.json();
-      const block = data.result;
+      const blockData = data[0].result;
+      const maxPriorityFeePerGas = data[1].result;
 
-      const baseFeePerGas = block.baseFeePerGas;
-      const blockNumber = parseInt(block.number, 16);
+      const baseFeePerGas = blockData.baseFeePerGas;
+      const blockNumber = parseInt(blockData.number, 16);
+
+      // Calculate EIP-1559 fees
       const baseFeePerGasBigInt = BigInt(baseFeePerGas);
-      const gwei = Number(baseFeePerGasBigInt) / 1e9;
+      const maxPriorityFeePerGasBigInt = BigInt(maxPriorityFeePerGas);
+      const maxFeePerGasBigInt = baseFeePerGasBigInt + maxPriorityFeePerGasBigInt;
+
+      const baseFeeGwei = Number(baseFeePerGasBigInt) / 1e9;
+      const maxPriorityFeeGwei = Number(maxPriorityFeePerGasBigInt) / 1e9;
+      const maxFeeGwei = Number(maxFeePerGasBigInt) / 1e9;
 
       return {
         baseFeePerGas,
-        gwei,
+        maxPriorityFeePerGas,
+        maxFeePerGas: `0x${maxFeePerGasBigInt.toString(16)}`,
+        baseFeeGwei,
+        maxPriorityFeeGwei,
+        maxFeeGwei,
         timestamp: Date.now(),
         blockNumber,
       };

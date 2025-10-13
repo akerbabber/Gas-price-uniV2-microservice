@@ -8,13 +8,15 @@ export class GasPriceController {
   constructor(private readonly gasPriceService: GasPriceService) {}
 
   @Get('gasPrice')
-  @ApiOperation({ summary: 'Get current Ethereum gas price' })
+  @ApiOperation({ summary: 'Get current Ethereum gas price (EIP-1559)' })
   @ApiResponse({
     status: 200,
-    description: 'Returns the current gas price in gwei',
+    description: 'Returns the current gas price with EIP-1559 fee structure in gwei',
     schema: {
       example: {
-        gasPrice: '0.124163095',
+        baseFeePerGas: '25.123456789',
+        maxPriorityFeePerGas: '1.500000000',
+        maxFeePerGas: '26.623456789',
         unit: 'gwei',
         blockNumber: 18500000,
         timestamp: '2025-10-09T14:00:00.000Z',

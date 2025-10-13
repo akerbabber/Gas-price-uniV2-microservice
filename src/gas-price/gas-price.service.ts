@@ -15,8 +15,10 @@ export class GasPriceService {
    * Cache is automatically updated via WebSocket subscription to new block events.
    * Response time is typically <5ms due to in-memory caching.
    *
-   * @returns {Promise<Object>} Gas price information
-   * @returns {string} return.gasPrice - Gas price in gwei (9 decimal places)
+   * @returns {Promise<Object>} Gas price information (EIP-1559)
+   * @returns {string} return.baseFeePerGas - Base fee in gwei (9 decimal places)
+   * @returns {string} return.maxPriorityFeePerGas - Priority fee (tip) in gwei (9 decimal places)
+   * @returns {string} return.maxFeePerGas - Maximum fee in gwei (9 decimal places)
    * @returns {string} return.unit - Unit of measurement ('gwei')
    * @returns {number} return.blockNumber - Ethereum block number
    * @returns {string} return.timestamp - ISO 8601 timestamp
@@ -27,7 +29,9 @@ export class GasPriceService {
    * @example
    * const gasPrice = await gasPriceService.getGasPrice();
    * // Returns: {
-   * //   gasPrice: "25.123456789",
+   * //   baseFeePerGas: "25.123456789",
+   * //   maxPriorityFeePerGas: "1.500000000",
+   * //   maxFeePerGas: "26.623456789",
    * //   unit: "gwei",
    * //   blockNumber: 18500000,
    * //   timestamp: "2025-10-10T15:00:00.000Z",
@@ -42,7 +46,9 @@ export class GasPriceService {
     }
 
     return {
-      gasPrice: cached.gwei.toFixed(9),
+      baseFeePerGas: cached.baseFeeGwei.toFixed(9),
+      maxPriorityFeePerGas: cached.maxPriorityFeeGwei.toFixed(9),
+      maxFeePerGas: cached.maxFeeGwei.toFixed(9),
       unit: 'gwei',
       blockNumber: cached.blockNumber,
       timestamp: new Date(cached.timestamp).toISOString(),
