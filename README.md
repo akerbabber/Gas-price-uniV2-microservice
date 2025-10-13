@@ -7,7 +7,8 @@ A high-performance NestJS microservice for fetching Ethereum gas prices and calc
 
 ## Features
 
-- **Real-time Gas Prices**: WebSocket-based event-driven gas price updates (<5ms response time)
+- **Real-time EIP-1559 Gas Prices**: WebSocket-based event-driven gas price updates (<5ms response time)
+- **Complete Fee Structure**: Returns baseFeePerGas, maxPriorityFeePerGas, and maxFeePerGas
 - **UniswapV2 Calculations**: Calculate swap outputs without on-chain calls
 - **Smart Routing**: Dijkstra-based route finding for best swap rates (enabled by default)
 - **High Performance**: In-memory caching with automatic updates on new blocks
@@ -17,7 +18,9 @@ A high-performance NestJS microservice for fetching Ethereum gas prices and calc
 
 ### Gas Price Service
 - Subscribes to Ethereum `newHeads` events via WebSocket
-- Extracts `baseFeePerGas` directly from block headers (no extra RPC calls)
+- Extracts `baseFeePerGas` directly from block headers (instant update)
+- Fetches `maxPriorityFeePerGas` asynchronously via RPC (non-blocking)
+- Returns complete EIP-1559 fee structure (base fee, priority fee, max fee)
 - Caches gas price in-memory, automatically updated every ~12 seconds
 - Falls back to HTTP if WebSocket disconnects
 
@@ -29,7 +32,7 @@ A high-performance NestJS microservice for fetching Ethereum gas prices and calc
 
 ## API Endpoints
 
-### 1. Get Gas Price
+### 1. Get Gas Price (EIP-1559)
 ```
 GET /gasPrice
 ```
@@ -37,13 +40,24 @@ GET /gasPrice
 **Response:**
 ```json
 {
-  "gasPrice": "0.124163095",
+  "baseFeePerGas": "25.123456789",
+  "maxPriorityFeePerGas": "1.500000000",
+  "maxFeePerGas": "26.623456789",
   "unit": "gwei",
   "blockNumber": 18500000,
   "timestamp": "2025-10-09T14:00:00.000Z",
   "age_ms": 145
 }
 ```
+
+**Fields:**
+- `baseFeePerGas`: The base fee from the protocol (updated instantly on new blocks)
+- `maxPriorityFeePerGas`: Priority fee (tip) to miners (updated asynchronously)
+- `maxFeePerGas`: Maximum total fee (base + priority)
+- `unit`: Always "gwei"
+- `blockNumber`: Ethereum block number
+- `timestamp`: ISO 8601 timestamp
+- `age_ms`: Age of cached data in milliseconds
 
 ### 2. Calculate Swap Output
 ```
@@ -188,14 +202,22 @@ Once the application is running, visit:
 
 ## Architecture Details
 
-### Event-Driven Gas Price Updates
+### Event-Driven Gas Price Updates (EIP-1559)
 ```
 1. WebSocket connects to QuickNode
 2. Subscribe to 'newHeads' events
-3. On new block → extract baseFeePerGas from block header
-4. Update in-memory cache immediately
-5. Users get <5ms cached response
+3. On new block:
+   a. Extract baseFeePerGas from block header (instant)
+   b. Update cache immediately with latest base fee + last known priority fee
+   c. Fetch updated maxPriorityFeePerGas asynchronously (non-blocking)
+   d. Update cache with new priority fee when RPC call completes
+4. Users get <5ms cached response with complete EIP-1559 fee structure
 ```
+
+**Optimization Strategy:**
+- Base fee changes frequently and is critical → updated instantly from block header
+- Priority fee changes slowly → updated asynchronously without blocking cache
+- Last known priority fee used until new value arrives (typically <100ms)
 
 ### UniswapV2 Route Finding
 ```
